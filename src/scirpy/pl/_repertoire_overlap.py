@@ -53,10 +53,11 @@ def repertoire_overlap(
         In case all samples are visualized, sets if a heatmap should be shown or only a dendrogram.
     overlap_measure
         A SciPy distance measure applied to clonotype presence/absence (default: `"jaccard"`).
-        Use `"morisita_horn"` to compute one minus Morisita–Horn similarity from clonotype
-        abundances. Each group must have finite, nonnegative abundances with a positive total.
+        Use `"morisita_horn"` to compute one minus Morisita–Horn similarity (:cite:`Horn1966`) from
+        clonotype abundances. Each group must have finite, nonnegative abundances with a positive total.
     overlap_threshold
         The minimum abundance a clonotype must exceed to count as present for SciPy distances.
+        Must be ``None`` when ``overlap_measure='morisita_horn'``.
     fraction
         If `True`, compute fractions of abundances relative to the `groupby` column
         rather than reporting abosolute numbers. Alternatively, a column

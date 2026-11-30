@@ -510,6 +510,14 @@ def test_repertoire_overlap_morisita_horn(other_clones, expected_jaccard, expect
     assert linkage[0, 2] == approx(expected_horn)
 
 
+@pytest.mark.parametrize("threshold", [0.0, 1.0])
+def test_repertoire_overlap_morisita_horn_rejects_threshold(adata_tra, threshold):
+    with pytest.raises(ValueError, match="overlap_threshold must be None"):
+        ir.tl.repertoire_overlap(
+            adata_tra, "sample", overlap_measure="morisita_horn", overlap_threshold=threshold, inplace=False
+        )
+
+
 @pytest.mark.extra
 @pytest.mark.parametrize(
     "permutation_test,fdr_correction,expected_scores,expected_pvalues",

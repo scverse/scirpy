@@ -38,10 +38,11 @@ def repertoire_overlap(
         in principle be any group or cluster)
     overlap_measure
         A SciPy distance measure applied to clonotype presence/absence (default: `"jaccard"`).
-        Use `"morisita_horn"` to compute one minus Morisita–Horn similarity from clonotype
-        abundances. Each group must have finite, nonnegative abundances with a positive total.
+        Use `"morisita_horn"` to compute one minus Morisita–Horn similarity (:cite:`Horn1966`) from
+        clonotype abundances. Each group must have finite, nonnegative abundances with a positive total.
     overlap_threshold
         The minimum abundance a clonotype must exceed to count as present for SciPy distances.
+        Must be ``None`` when ``overlap_measure='morisita_horn'``.
     fraction
         If `True`, compute fractions of abundances relative to the `groupby` column
         rather than reporting abosolute numbers. Alternatively, a column
@@ -59,6 +60,9 @@ def repertoire_overlap(
     -------
     A DataFrame used by the pairwise scatterplot, distance matrix and linkage.
     """
+    if overlap_measure == "morisita_horn" and overlap_threshold is not None:
+        raise ValueError("overlap_threshold must be None when overlap_measure='morisita_horn'.")
+
     params = DataHandler(adata, airr_mod)
     obs = params.get_obs([groupby, target_col])
     if isinstance(fraction, str) and fraction not in obs.columns:
