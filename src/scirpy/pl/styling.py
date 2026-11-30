@@ -1,3 +1,4 @@
+import logging
 from collections.abc import Mapping, Sequence
 from itertools import cycle, islice
 from typing import Literal
@@ -5,7 +6,7 @@ from typing import Literal
 import matplotlib.pyplot as plt
 import numpy as np
 from cycler import Cycler
-from matplotlib.colors import is_color_like, to_hex
+from matplotlib.colors import to_hex, to_rgba
 from mudata import MuData
 
 try:
@@ -17,6 +18,45 @@ except ImportError:
 from scirpy.util import DataHandler
 
 DEFAULT_FIG_KWS = {"figsize": (3.44, 2.58), "dpi": 120}
+logger = logging.getLogger(__name__)
+
+# Preserve the historically accepted X11 and R palette names.
+_COLOR_ALIASES = {
+    "antiquewhite2": "#eedfcc",
+    "azure3": "#c1cdcd",
+    "chartreuse3": "#66cd00",
+    "darkolivegreen2": "#bcee68",
+    "firebrick3": "#cd2626",
+    "gold2": "#eec900",
+    "grey10": "#1a1a1a",
+    "grey20": "#333333",
+    "grey30": "#4d4d4d",
+    "grey40": "#666666",
+    "grey50": "#7f7f7f",
+    "grey60": "#999999",
+    "grey65": "#a6a6a6",
+    "grey77": "#c4c4c4",
+    "grey80": "#cccccc",
+    "grey90": "#e5e5e5",
+    "indianred 3": "#cd5555",
+    "khaki2": "#eee685",
+    "lightblue3": "#9ac0cd",
+    "mediumorchid1": "#e066ff",
+    "mediumpurple3": "#8968cd",
+    "olivedrab3": "#9acd32",
+    "orchid3": "#b452cd",
+    "palegreen3": "#7ccd7c",
+    "palevioletred3": "#cd6889",
+    "plum3": "#cd96cd",
+    "purple4": "#551a8b",
+    "seagreen4": "#2e8b57",
+    "slategray3": "#9fb6cd",
+    "snow4": "#8b8989",
+    "tomato2": "#ee5c42",
+    "violetred": "#d02090",
+    "wheat4": "#8b7e66",
+    "yellow4": "#8b8b00",
+}
 
 
 def apply_style_to_axes(ax: plt.Axes, style: Literal["default"] | None, style_kws: dict | None) -> None:
@@ -143,15 +183,22 @@ def _get_colors(
         color_key = f"{obs_key}_colors"
         if palette is None:
             stored = uns_lookup.uns.get(color_key)
-            if stored is not None and len(stored) >= len(categories) and all(map(is_color_like, stored)):
-                return dict(zip(categories, stored, strict=False))
+            if stored is not None and len(stored) >= len(categories):
+                try:
+                    colors = [_cached_color(color) for color in stored]
+                except (TypeError, ValueError) as exc:
+                    logger.warning("Invalid stored colors for %r. Using default colors. %s", obs_key, exc)
+                else:
+                    if any(not isinstance(raw, str) or raw != valid for raw, valid in zip(stored, colors, strict=True)):
+                        uns_lookup.uns[color_key] = colors
+                    return dict(zip(categories, colors, strict=False))
             palette = _default_palette(len(categories))
 
         if isinstance(palette, str):
             cmap = plt.get_cmap(palette)
             colors = [to_hex(color) for color in cmap(np.linspace(0, 1, len(categories)))]
         elif isinstance(palette, Mapping):
-            colors = [to_hex(palette[category], keep_alpha=True) for category in categories]
+            colors = [to_hex(_resolve_color_alias(palette[category]), keep_alpha=True) for category in categories]
         else:
             if isinstance(palette, Cycler):
                 if "color" not in palette.keys:
@@ -159,16 +206,26 @@ def _get_colors(
                 palette = palette.by_key()["color"]
             if len(palette) == 0 and len(categories) > 0:
                 raise ValueError("The palette must contain at least one color.")
-            colors = [to_hex(color) for color in islice(cycle(palette), len(categories))]
+            colors = [to_hex(_resolve_color_alias(color)) for color in islice(cycle(palette), len(categories))]
         uns_lookup.uns[color_key] = colors
         return dict(zip(categories, colors, strict=True))
 
 
 def _default_palette(size: int) -> Sequence[str]:
-    colors = plt.rcParams["axes.prop_cycle"].by_key()["color"]
+    colors = plt.rcParams["axes.prop_cycle"].by_key().get("color", [])
     if len(colors) >= size:
         return colors
     for colors in (default_palettes.default_20, default_palettes.default_28, default_palettes.default_102):
         if len(colors) >= size:
             return colors
     return ["grey"] * size
+
+
+def _resolve_color_alias(color):
+    return _COLOR_ALIASES.get(color, color) if isinstance(color, str) else color
+
+
+def _cached_color(color) -> str:
+    color = _resolve_color_alias(color)
+    rgba = to_rgba(color)
+    return color if isinstance(color, str) else to_hex(rgba, keep_alpha=rgba[3] != 1)
