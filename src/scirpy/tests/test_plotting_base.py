@@ -3,6 +3,7 @@ import numpy as np
 import pandas as pd
 import pytest
 from anndata import AnnData
+from mudata import MuData
 
 from scirpy import pl
 from scirpy.util import DataHandler
@@ -44,6 +45,20 @@ def test_get_color(adata_obs):
     # the palette
     assert pl.styling._get_colors(DataHandler(adata_obs), "col1") == col1_color
     assert pl.styling._get_colors(DataHandler(adata_obs), "col2") == col2_color
+
+
+def test_get_color_mudata_and_anndata_view(adata_obs):
+    group = pd.Categorical(["foo", "foo", "bar", "bar"], categories=["foo", "bar"], ordered=True)
+    adata_obs.obs["col1"] = group
+    mdata = MuData({"airr": adata_obs.copy()})
+    mdata.obs["col1"] = group
+
+    expected = {"foo": "#8dd3c7", "bar": "#ffed6f"}
+    view = adata_obs[:]
+    assert pl.styling._get_colors(DataHandler(view), "col1", palette="Set3") == expected
+    mdata_handler = DataHandler(mdata, airr_mod="airr")
+    assert pl.styling._get_colors(mdata_handler, "col1", palette="Set3") == expected
+    assert pl.styling._get_colors(mdata_handler, "col1") == expected
 
 
 def test_bar(test_df):

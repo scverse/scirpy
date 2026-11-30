@@ -1,38 +1,17 @@
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from itertools import cycle, islice
 from typing import Literal
 
 import matplotlib.pyplot as plt
+import numpy as np
 from cycler import Cycler
+from matplotlib.colors import is_color_like, to_hex
 from mudata import MuData
 
-# TODO should not use private scanpy functions, but still waiting for "anndata-plot" package
-# that exposes this functionality as a public API
 try:
-    # scanpy < 1.12
-    from scanpy.plotting._utils import (
-        _set_colors_for_categorical_obs as set_colors_for_categorical_obs,
-    )
-    from scanpy.plotting._utils import (
-        _set_default_colors_for_categorical_obs as set_default_colors_for_categorical_obs,
-    )
-    from scanpy.plotting._utils import (
-        _validate_palette as validate_palette,
-    )
+    from scanpy.plotting import palettes as default_palettes
 except ImportError:
-    # scanpy >= 1.12
-    try:
-        from scanpy.plotting._utils import (
-            set_colors_for_categorical_obs,
-            set_default_colors_for_categorical_obs,
-            validate_palette,
-        )
-    except ImportError:
-        # scanpy >= 1.13
-        from scanpy.plotting.legacy._utils import (
-            set_colors_for_categorical_obs,
-            set_default_colors_for_categorical_obs,
-            validate_palette,
-        )
+    from scanpy.plotting.legacy import palettes as default_palettes
 
 
 from scirpy.util import DataHandler
@@ -141,18 +120,11 @@ def style_axes(
 def _get_colors(
     params: DataHandler,
     obs_key: str,
-    palette: str | Sequence[str] | Cycler | None = None,
+    palette: str | Sequence[str] | Mapping[str, str] | Cycler | None = None,
 ) -> dict[str, str] | None:
-    """Return colors for a category stored in AnnData.
+    """Return colors for categorical observations stored in AnnData or MuData.
 
     If colors are not stored, new ones are assigned.
-
-    Since we currently don't plot expression values, only keys from `obs`
-    are supported, while in scanpy `values_to_plot` (used instead of `obs_key`)
-    can be a key from either `obs` or `var`.
-
-    TODO: This makes use of private scanpy functions. This is evil and
-    should be changed in the future.
     """
     # required to turn into categoricals
     params.data.strings_to_categoricals()
@@ -169,12 +141,34 @@ def _get_colors(
         values = uns_lookup.obs[obs_key].values
         categories = values.categories  # type: ignore
         color_key = f"{obs_key}_colors"
-        if palette is not None:
-            set_colors_for_categorical_obs(uns_lookup, obs_key, palette)
-        elif color_key not in uns_lookup.uns or len(uns_lookup.uns[color_key]) < len(categories):
-            #  set a default palette in case that no colors or few colors are found
-            set_default_colors_for_categorical_obs(uns_lookup, obs_key)
-        else:
-            validate_palette(uns_lookup, obs_key)
+        if palette is None:
+            stored = uns_lookup.uns.get(color_key)
+            if stored is not None and len(stored) >= len(categories) and all(map(is_color_like, stored)):
+                return dict(zip(categories, stored, strict=False))
+            palette = _default_palette(len(categories))
 
-        return dict(zip(categories, uns_lookup.uns[color_key], strict=False))
+        if isinstance(palette, str):
+            cmap = plt.get_cmap(palette)
+            colors = [to_hex(color) for color in cmap(np.linspace(0, 1, len(categories)))]
+        elif isinstance(palette, Mapping):
+            colors = [to_hex(palette[category], keep_alpha=True) for category in categories]
+        else:
+            if isinstance(palette, Cycler):
+                if "color" not in palette.keys:
+                    raise ValueError("The palette cycler must contain a 'color' key.")
+                palette = palette.by_key()["color"]
+            if len(palette) == 0 and len(categories) > 0:
+                raise ValueError("The palette must contain at least one color.")
+            colors = [to_hex(color) for color in islice(cycle(palette), len(categories))]
+        uns_lookup.uns[color_key] = colors
+        return dict(zip(categories, colors, strict=True))
+
+
+def _default_palette(size: int) -> Sequence[str]:
+    colors = plt.rcParams["axes.prop_cycle"].by_key()["color"]
+    if len(colors) >= size:
+        return colors
+    for colors in (default_palettes.default_20, default_palettes.default_28, default_palettes.default_102):
+        if len(colors) >= size:
+            return colors
+    return ["grey"] * size
