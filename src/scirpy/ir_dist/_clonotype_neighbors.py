@@ -5,8 +5,8 @@ from typing import Literal
 import numpy as np
 import pandas as pd
 import scipy.sparse as sp
-from scanpy import logging
 
+from scirpy._logging import logging
 from scirpy.get import _has_ir
 from scirpy.get import airr as get_airr
 from scirpy.util import DataHandler

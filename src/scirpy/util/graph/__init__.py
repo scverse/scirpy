@@ -3,9 +3,10 @@ from typing import Literal
 
 import igraph as ig
 import numpy as np
-from scanpy import logging
 from scipy import sparse
 from scipy.sparse import csr_matrix, spmatrix
+
+from scirpy._logging import logging
 
 from ._component_layout import layout_components
 from ._fr_size_aware_layout import layout_fr_size_aware

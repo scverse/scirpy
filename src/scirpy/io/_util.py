@@ -3,7 +3,8 @@ import os
 from collections import Counter
 
 import pandas as pd
-from scanpy import logging
+
+from scirpy._logging import logging
 
 doc_working_model = """\
 

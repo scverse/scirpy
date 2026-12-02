@@ -4,10 +4,10 @@ from collections.abc import Sequence
 from typing import Literal
 
 import numpy as np
-from scanpy import logging
 from scipy.sparse import csr_matrix
 from scverse_misc import Deprecation, deprecated
 
+from scirpy._logging import logging
 from scirpy.get import airr as get_airr
 from scirpy.util import DataHandler, _doc_params, _is_na
 

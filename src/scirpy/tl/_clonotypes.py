@@ -9,8 +9,8 @@ import numpy as np
 import pandas as pd
 import scipy.sparse as sp
 from anndata import AnnData
-from scanpy import logging
 
+from scirpy._logging import logging
 from scirpy.ir_dist import MetricType, _get_metric_key
 from scirpy.ir_dist._clonotype_neighbors import ClonotypeNeighbors
 from scirpy.pp import ir_dist
@@ -405,7 +405,7 @@ def define_clonotypes(
         logging.info("ir_dist for sequence='nt' and metric='identity' not found. Computing with default parameters.")  # type: ignore
         ir_dist(params, metric="identity", sequence="nt", key_added="ir_dist_nt_identity")
     if "distance_key" in kwargs:
-        logging.warn(
+        logging.warning(
             'distance_key has been overwritten by "ir_dist_nt_identity". For custom distance_key options call define_clonotype_clusters directly.'
         )
         kwargs = {k: v for k, v in kwargs if k != "distance_key"}

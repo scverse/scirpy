@@ -19,9 +19,9 @@ import requests
 import scanpy as sc
 from anndata import AnnData
 from mudata import MuData
-from scanpy import logging
 from scverse_misc import Deprecation, deprecated_arg
 
+from scirpy._logging import logging
 from scirpy.io._convert_anndata import from_airr_cells
 from scirpy.io._datastructures import AirrCell
 from scirpy.io._io import _infer_locus_from_gene_names, _IOLogger

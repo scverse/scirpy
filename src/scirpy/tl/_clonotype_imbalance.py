@@ -2,9 +2,9 @@ from collections.abc import Sequence
 
 import numpy as np
 import pandas as pd
-import scanpy as sc
 from scipy.stats import fisher_exact
 
+from scirpy._logging import logging
 from scirpy.util import DataHandler
 
 from ._repertoire_overlap import repertoire_overlap
@@ -77,7 +77,7 @@ def clonotype_imbalance(
     params = DataHandler(adata, airr_mod)
     # Retrieve clonotype presence matrix
     if overlap_key is None:
-        sc.logging.warning(
+        logging.warning(
             "Clonotype imbalance calculation depends on repertoire overlap. We could not detect any"
             " previous runs of repertoire_overlap, so the tool is running now..."
         )
