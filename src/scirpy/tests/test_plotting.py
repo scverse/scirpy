@@ -1,6 +1,7 @@
 # pylama:ignore=W0611,W0404
 import logomaker
 import matplotlib.pyplot as plt
+import numpy as np
 import pytest
 import seaborn as sns
 from mudata import MuData
@@ -193,6 +194,18 @@ def test_clonotype_network_pie_legend_filters_unused(adata_clonotype_network):
     assert "extra_unused" not in legend_labels, (
         f"Legend should not contain unused category 'extra_unused', got: {legend_labels}"
     )
+
+
+@pytest.mark.extra
+def test_clonotype_network_accepts_cached_rgba_vectors(adata_clonotype_network):
+    adata = adata_clonotype_network
+    obs_col = "receptor_type"
+    store = adata if obs_col in adata.obs else adata.mod["airr"]
+    count = len(store.obs[obs_col].cat.categories)
+    store.uns[f"{obs_col}_colors"] = np.tile([1.0, 0.0, 0.0, 0.5], (count, 1))
+    ax = pl.clonotype_network(adata, color=obs_col, show_legend=False, show_size_legend=False)
+    assert isinstance(ax, plt.Axes)
+    assert set(store.uns[f"{obs_col}_colors"]) == {"#ff000080"}
 
 
 @pytest.mark.extra

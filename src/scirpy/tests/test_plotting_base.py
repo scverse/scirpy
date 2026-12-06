@@ -3,6 +3,8 @@ import numpy as np
 import pandas as pd
 import pytest
 from anndata import AnnData
+from cycler import cycler
+from mudata import MuData
 
 from scirpy import pl
 from scirpy.util import DataHandler
@@ -44,6 +46,38 @@ def test_get_color(adata_obs):
     # the palette
     assert pl.styling._get_colors(DataHandler(adata_obs), "col1") == col1_color
     assert pl.styling._get_colors(DataHandler(adata_obs), "col2") == col2_color
+
+
+def test_get_color_mudata_and_anndata_view(adata_obs):
+    group = pd.Categorical(["foo", "foo", "bar", "bar"], categories=["foo", "bar"], ordered=True)
+    adata_obs.obs["col1"] = group
+    mdata = MuData({"airr": adata_obs.copy()})
+    mdata.obs["col1"] = group
+
+    expected = {"foo": "#8dd3c7", "bar": "#ffed6f"}
+    view = adata_obs[:]
+    assert pl.styling._get_colors(DataHandler(view), "col1", palette="Set3") == expected
+    mdata_handler = DataHandler(mdata, airr_mod="airr")
+    assert pl.styling._get_colors(mdata_handler, "col1", palette="Set3") == expected
+    assert pl.styling._get_colors(mdata_handler, "col1") == expected
+
+
+def test_get_color_normalizes_cached_rgba_and_preserves_aliases(adata_obs):
+    handler = DataHandler(adata_obs)
+    adata_obs.uns["col1_colors"] = np.array([[1, 0, 0, 0.5], [0, 0, 1, 1]])
+    assert pl.styling._get_colors(handler, "col1") == {"bar": "#ff000080", "foo": "#0000ff"}
+    adata_obs.uns["col1_colors"] = ["orchid3", "red"]
+    assert pl.styling._get_colors(handler, "col1") == {"bar": "#b452cd", "foo": "red"}
+    assert pl.styling._get_colors(handler, "col1", palette=["grey50", "red"]) == {"bar": "#7f7f7f", "foo": "#ff0000"}
+
+
+def test_get_color_recovers_from_invalid_cache_without_rc_color_cycle(adata_obs, caplog):
+    adata_obs.uns["col1_colors"] = ["invalid-color", "red"]
+    with plt.rc_context({"axes.prop_cycle": cycler(linestyle=["-", "--"])}):
+        colors = pl.styling._get_colors(DataHandler(adata_obs), "col1")
+    assert colors is not None and set(colors) == {"bar", "foo"}
+    assert list(colors.values()) == adata_obs.uns["col1_colors"]
+    assert "Invalid stored colors for 'col1'" in caplog.text
 
 
 def test_bar(test_df):
