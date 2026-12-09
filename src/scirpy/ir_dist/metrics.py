@@ -10,10 +10,10 @@ import numpy as np
 import scipy.sparse
 import scipy.spatial
 from Levenshtein import distance as levenshtein_dist
-from scanpy import logging
 from scipy.sparse import coo_matrix, csr_matrix
 from scverse_misc import Deprecation, deprecated, deprecated_arg
 
+from scirpy._logging import logging
 from scirpy.util import _doc_params, _get_usable_cpus, _parallelize_with_joblib
 
 from ._substitution_matrices import (

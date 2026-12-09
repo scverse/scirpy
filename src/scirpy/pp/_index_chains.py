@@ -7,8 +7,8 @@ from typing import Any
 import awkward as ak
 import numba as nb
 import numpy as np
-from scanpy import logging
 
+from scirpy._logging import logging
 from scirpy.io._datastructures import AirrCell
 from scirpy.util import DataHandler
 

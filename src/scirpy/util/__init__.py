@@ -11,9 +11,10 @@ import scipy.sparse
 from anndata import AnnData
 from joblib import Parallel
 from mudata import MuData
-from scanpy import logging
 from scipy.sparse import issparse
 from tqdm.auto import tqdm
+
+from scirpy._logging import logging
 
 # reexport tqdm (here was previously a workaround for https://github.com/tqdm/tqdm/issues/1082)
 __all__ = ["tqdm"]

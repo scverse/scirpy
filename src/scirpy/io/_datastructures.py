@@ -8,8 +8,7 @@ import json
 from collections.abc import Collection, Iterable, Iterator, Mapping, MutableMapping
 from typing import Any
 
-import scanpy
-
+from scirpy._logging import logging
 from scirpy.util import _is_na2
 
 from ._util import get_rearrangement_schema
@@ -40,7 +39,7 @@ class AirrCell(MutableMapping):
         exist on the cell-level, a `ValueError` is raised, if they differ from
         the values that are already present.
     logger
-        A logger to write messages to. If not specified, use scanpy's default logger.
+        A logger to write messages to. Defaults to Scirpy's shared scverse logger.
     """
 
     #: Identifiers of loci with a :term:`V-J<V(D)J>` junction
@@ -58,7 +57,7 @@ class AirrCell(MutableMapping):
         cell_id: str,
         cell_attribute_fields: Collection[str] = (),
         *,
-        logger: Any = scanpy.logging,
+        logger: Any = logging,
     ):
         self._logger = logger
         self._chain_fields = None

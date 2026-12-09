@@ -5,9 +5,9 @@ import numpy as np
 import scipy.sparse
 import scipy.stats
 from mudata import MuData
-from scanpy import logging
 from statsmodels.stats.multitest import fdrcorrection
 
+from scirpy._logging import logging
 from scirpy.util import DataHandler, _is_na, tqdm
 from scirpy.util._negative_binomial import fit_nbinom
 from scirpy.util.graph import _get_igraph_from_adjacency

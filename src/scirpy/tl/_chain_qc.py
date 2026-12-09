@@ -4,9 +4,9 @@ from typing import cast
 import awkward as ak
 import numpy as np
 import pandas as pd
-from scanpy import logging
 
 from scirpy import get
+from scirpy._logging import logging
 from scirpy.util import DataHandler, _is_na
 
 
