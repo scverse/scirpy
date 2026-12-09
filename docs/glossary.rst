@@ -106,7 +106,7 @@ Glossary
         the CDR3 loops are assembled from :term:`V, (D), and J segments<V(D)J>` and
         comprise random additions and deletions at the junction
         sites. Thus, CDR3 regions make up a large part of the
-        adpative immune receptor variability and are therefore thought to
+        adaptive immune receptor variability and are therefore thought to
         be particularly important for antigen specificity
         (reviewed in :cite:`Attaf2015`).
 
