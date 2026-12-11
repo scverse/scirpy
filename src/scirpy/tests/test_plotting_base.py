@@ -30,7 +30,12 @@ def test_dict():
 
 @pytest.fixture
 def adata_obs():
-    adata = AnnData(obs=pd.DataFrame().assign(col1=["foo", "foo", "bar", "bar"], col2=["foo", "nan", "xxx", "nan"]))
+    adata = AnnData(
+        obs=pd.DataFrame(
+            {"col1": ["foo", "foo", "bar", "bar"], "col2": ["foo", "nan", "xxx", "nan"]},
+            index=["0", "1", "2", "3"],
+        )
+    )
     return adata
 
 

@@ -181,7 +181,7 @@ def summarize_clonal_expansion(
     obs = obs.loc[~_is_na(obs[target_col]), :]
 
     if summarize_by == "clone_id":
-        obs.drop_duplicates(inplace=True)
+        obs = obs.drop_duplicates()
 
     # add normalization vector
     size_vector = _normalize_counts(obs, normalize, groupby)

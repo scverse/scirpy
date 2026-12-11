@@ -16,8 +16,7 @@ import mudata
 import pandas as pd
 import pooch
 import requests
-import scanpy as sc
-from anndata import AnnData
+from anndata import AnnData, read_h5ad
 from mudata import MuData
 from scanpy import logging
 from scverse_misc import Deprecation, deprecated_arg
@@ -146,9 +145,9 @@ def iggytop(*, deduplicated: bool = True, tag: str = "latest") -> AnnData:
     """
     iggytop_registry = _get_iggytop_registry(tag)
     if deduplicated:
-        return sc.read_h5ad(iggytop_registry.fetch("deduplicated_anndata.h5ad"))
+        return read_h5ad(iggytop_registry.fetch("deduplicated_anndata.h5ad"))
     else:
-        return sc.read_h5ad(iggytop_registry.fetch("merged_anndata.h5ad"))
+        return read_h5ad(iggytop_registry.fetch("merged_anndata.h5ad"))
 
 
 @_doc_params(pooch_info=_POOCH_INFO)

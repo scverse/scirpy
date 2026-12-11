@@ -317,7 +317,7 @@ def define_clonotype_clusters(
     elif partitions == "fastgreedy":
         part = g.community_fastgreedy().as_clustering()
     else:
-        part = g.clusters(mode="weak")
+        part = g.connected_components(mode="weak")
 
     clonotype_cluster_series = pd.Series(data=None, index=params.adata.obs_names, dtype=str)
     clonotype_cluster_size_series = pd.Series(data=None, index=params.adata.obs_names, dtype=int)

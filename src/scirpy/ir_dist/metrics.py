@@ -112,7 +112,11 @@ class DistanceCalculator(abc.ABC):
         assert triangular_matrix.shape[0] == triangular_matrix.shape[1], "needs to be square matrix"
         # The matrix is already upper diagonal. Use the transpose method, see
         # https://stackoverflow.com/a/58806735/2340703.
-        return triangular_matrix + triangular_matrix.T - scipy.sparse.diags(triangular_matrix.diagonal())
+        return (
+            triangular_matrix
+            + triangular_matrix.T
+            - scipy.sparse.diags(triangular_matrix.diagonal(), dtype=triangular_matrix.dtype)
+        )
 
 
 @_doc_params(params=_doc_params_parallel_distance_calculator)
@@ -749,8 +753,8 @@ class HammingDistanceCalculator(_MetricDistanceCalculator):
                             if distance > 1:
                                 row_min = min(row_min, distance - 1)
 
-                data_rows[row_index][0] = data_row_matrix[thread_id, 0:row_end_index].copy()
-                indices_rows[row_index][0] = indices_row_matrix[thread_id, 0:row_end_index].copy()
+                data_rows[np.int64(row_index)][0] = data_row_matrix[thread_id, 0:row_end_index].copy()
+                indices_rows[np.int64(row_index)][0] = indices_row_matrix[thread_id, 0:row_end_index].copy()
                 row_element_counts[row_index] = row_end_index
                 if histogram:
                     row_mins[row_index] = row_min
@@ -1533,8 +1537,8 @@ class TCRdistDistanceCalculator(_MetricDistanceCalculator):
                         indices_row_matrix[thread_id, row_end_index] = col_index
                         row_end_index += 1
 
-                data_rows[row_index][0] = data_row_matrix[thread_id, 0:row_end_index].copy()
-                indices_rows[row_index][0] = indices_row_matrix[thread_id, 0:row_end_index].copy()
+                data_rows[np.int64(row_index)][0] = data_row_matrix[thread_id, 0:row_end_index].copy()
+                indices_rows[np.int64(row_index)][0] = indices_row_matrix[thread_id, 0:row_end_index].copy()
                 row_element_counts[row_index] = row_end_index
 
             data_rows_flat = []
@@ -1758,8 +1762,8 @@ class NeedlemanWunschDistanceCalculator(_MetricDistanceCalculator):
                         indices_row_matrix[thread_id, row_end_index] = col_index
                         row_end_index += 1
 
-                data_rows[row_index][0] = data_row_matrix[thread_id, 0:row_end_index].copy()
-                indices_rows[row_index][0] = indices_row_matrix[thread_id, 0:row_end_index].copy()
+                data_rows[np.int64(row_index)][0] = data_row_matrix[thread_id, 0:row_end_index].copy()
+                indices_rows[np.int64(row_index)][0] = indices_row_matrix[thread_id, 0:row_end_index].copy()
                 row_element_counts[row_index] = row_end_index
 
             data_rows_flat = []

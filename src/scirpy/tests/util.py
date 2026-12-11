@@ -11,12 +11,12 @@ from scirpy.io import AirrCell
 from scirpy.util import _is_na, _is_na2
 
 
-def _normalize_df_types(df: pd.DataFrame):
+def _normalize_df_types(df: pd.DataFrame) -> pd.DataFrame:
     """Convert all (text) representations of NA to np.nan, "True" to True, and "False" to False.
 
-    Modifies df inplace.
+    Returns a copy of df with sorted columns.
     """
-    df.sort_index(axis="columns", inplace=True)
+    df = df.sort_index(axis="columns")
     for col in df.columns:
         if df[col].dtype.name == "category":
             df[col] = df[col].astype(str)
@@ -26,6 +26,7 @@ def _normalize_df_types(df: pd.DataFrame):
             new_col[np.asarray(df[col] == "True")] = True
             new_col[np.asarray(df[col] == "False")] = False
             df[col] = new_col
+    return df
 
 
 def _squarify(matrix: list[list] | np.ndarray):
@@ -60,7 +61,7 @@ def _make_adata(obs: pd.DataFrame, mudata: bool = False) -> AnnData | MuData:
     obs = obs.copy()
     obs.index = obs.index.astype(str)
     # ensure that the columns are ordered, i.e. for each variable, VJ_1, VJ_2, VDJ1, ... come in the same order.
-    obs.sort_index(axis=1, inplace=True)
+    obs = obs.sort_index(axis=1)
     cols = [x for x in obs.columns if x.startswith("IR_")]
     unique_variables = {c.split("_", 3)[3] for c in cols}
 
