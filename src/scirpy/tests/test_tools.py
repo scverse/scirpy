@@ -122,7 +122,7 @@ def test_clip_and_count_clonotypes(adata_clonotype):
     # check if target_col works
     params = DataHandler.default(adata)
     params.adata.obs["new_col"] = params.adata.obs["clone_id"]
-    params.adata.obs.drop("clone_id", axis="columns", inplace=True)
+    del params.adata.obs["clone_id"]
 
     ir.tl._clonal_expansion._clip_and_count(
         adata,
@@ -163,7 +163,7 @@ def test_clonal_expansion_summary(adata_clonotype):
         adata_clonotype,
         "group",
         target_col="clone_id",
-        clip_at=2,
+        breakpoints=(1,),
         normalize=True,
         expanded_in="group",
     )
@@ -178,7 +178,7 @@ def test_clonal_expansion_summary(adata_clonotype):
         adata_clonotype,
         "group",
         target_col="clone_id",
-        clip_at=2,
+        breakpoints=(1,),
         normalize=True,
         summarize_by="clone_id",
     )
@@ -189,7 +189,7 @@ def test_clonal_expansion_summary(adata_clonotype):
     }
 
     res_counts = ir.tl.summarize_clonal_expansion(
-        adata_clonotype, "group", target_col="clone_id", clip_at=2, normalize=False
+        adata_clonotype, "group", target_col="clone_id", breakpoints=(1,), normalize=False
     )
     assert res_counts.reset_index().to_dict(orient="list") == {"group": ["A", "B"], "<= 1": [0, 2], "> 1": [3, 3]}
 

@@ -76,6 +76,6 @@ def spectratype(
     # Should include all lengths, not just the abundant ones
     cdr3_lengths = cdr3_lengths.reindex(range(int(obs["lengths"].max()) + 1)).fillna(value=0.0)
 
-    cdr3_lengths.sort_index(axis=1, inplace=True)
+    cdr3_lengths = cdr3_lengths.sort_index(axis=1)
 
     return cdr3_lengths

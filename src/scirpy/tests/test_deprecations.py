@@ -32,8 +32,9 @@ def test_block_size_deprecated():
     """The object-level `block_size` argument is ignored since v0.15.0"""
     with pytest.warns(FutureWarning, match="argument block_size is deprecated"):
         LevenshteinDistanceCalculator(2, block_size=50)
-    with pytest.warns(FutureWarning, match="argument block_size is deprecated"):
+    with pytest.warns(FutureWarning) as record:
         FastAlignmentDistanceCalculator(block_size=50)
+    assert any("argument block_size is deprecated" in str(w.message) for w in record)
 
 
 def _assert_no_deprecation_warning(func, arg: str, *args, **kwargs):

@@ -1,3 +1,4 @@
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import pytest
@@ -7,6 +8,12 @@ from mudata import MuData
 import scirpy as ir
 
 from .util import _make_adata
+
+
+@pytest.fixture(autouse=True)
+def _close_matplotlib_figures():
+    yield
+    plt.close("all")
 
 
 @pytest.fixture(params=[False, True], ids=["AnnData", "MuData"])

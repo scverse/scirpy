@@ -259,8 +259,8 @@ def curve(
     if curve_layout == "shifted":
         style_kws["add_legend"] = False
         style_kws["ylab"] = ""
-        ax.set_yticklabels(order)
         ax.set_yticks(yticks)
+        ax.set_yticklabels(order)
         ax.spines["left"].set_visible(False)
         ax.spines["right"].set_visible(False)
         ax.get_yaxis().set_tick_params(length=0)
@@ -351,7 +351,11 @@ def volcano(
     if np.isinf(axlim) or np.isnan(axlim):
         axlim = 5
     ax.set_xlim(-axlim, axlim)
-    ax.set_ylim(0, 1.1 * (data["y"].max()))
+    ymax = 1.1 * data["y"].max()
+    if ymax > 0 and not np.isinf(ymax):
+        ax.set_ylim(0, ymax)
+    else:
+        ax.set_ylim(bottom=0)
     if style_kws is None:
         style_kws = {}
     style_kws["change_xticks"] = False

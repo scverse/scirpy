@@ -209,8 +209,8 @@ def test_ir_objs_roundtrip_conversion(anndata_from_10x_sample):
     anndata = anndata_from_10x_sample
     ir_objs = to_airr_cells(anndata)
     anndata2 = from_airr_cells(ir_objs)
-    _normalize_df_types(anndata.obs)
-    _normalize_df_types(anndata2.obs)
+    anndata.obs = _normalize_df_types(anndata.obs)
+    anndata2.obs = _normalize_df_types(anndata2.obs)
     pdt.assert_frame_equal(anndata.obs, anndata2.obs, check_dtype=False, check_categorical=False)
 
 
@@ -231,8 +231,8 @@ def test_airr_roundtrip_conversion(anndata_from_10x_sample, tmp_path):
     tmp_file = tmp_path / "test.airr.tsv"
     write_airr(anndata, tmp_file)
     anndata2 = read_airr(tmp_file)
-    _normalize_df_types(anndata.obs)
-    _normalize_df_types(anndata2.obs)
+    anndata.obs = _normalize_df_types(anndata.obs)
+    anndata2.obs = _normalize_df_types(anndata2.obs)
     pdt.assert_frame_equal(anndata.obs, anndata2.obs, check_dtype=False, check_categorical=False)
 
 

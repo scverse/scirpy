@@ -213,6 +213,9 @@ addopts = [
   "--import-mode=importlib",      # allow using test files with same name
   "-m not gpu and not dandelion", # dandelion breaks too often because of version conflicts (itroduces a ton of transitive dependencies)
 ]
+filterwarnings = [
+  "ignore:Support for Awkward Arrays is currently experimental:anndata.ExperimentalFeatureWarning",
+]
 markers = [
   "conda: marks a subset of tests to be ran on the Bioconda CI.",
   "extra: marks tests that require extra dependencies.",

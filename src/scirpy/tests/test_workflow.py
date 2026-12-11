@@ -9,10 +9,10 @@ The tests need to be quick in order not to overload the bioconda CI,
 but AIRR-compliance mandates to have these tests.
 """
 
+import anndata as ad
 import pandas as pd
 import pandas.testing as pdt
 import pytest
-import scanpy as sc
 
 import scirpy as ir
 
@@ -55,12 +55,12 @@ def test_workflow(adata_path, save_intermediates, upgrade_schema, obs_expected, 
         """
         if save_intermediates:
             adata.write_h5ad(tmp_path / "tmp_adata.h5ad")
-            return sc.read_h5ad(tmp_path / "tmp_adata.h5ad")
+            return ad.read_h5ad(tmp_path / "tmp_adata.h5ad")
         else:
             return adata
 
     if upgrade_schema:
-        adata = sc.read_h5ad(adata_path)
+        adata = ad.read_h5ad(adata_path)
         ir.io.upgrade_schema(adata)
     else:
         adata = ir.io.read_10x_vdj(adata_path)
@@ -81,7 +81,7 @@ def test_workflow(adata_path, save_intermediates, upgrade_schema, obs_expected, 
     adata = _save_and_load(adata)
 
     # turn nans into consistent value (nan)
-    _normalize_df_types(adata.obs)
+    adata.obs = _normalize_df_types(adata.obs)
 
     # # Use this code to re-generate the "expected file", if necessary.
     # adata.obs.to_pickle(_pd_versioned_pkl(obs_expected), protocol=4)

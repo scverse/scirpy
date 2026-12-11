@@ -303,7 +303,13 @@ def ir_query_annotate_df(
     assert "query_idx" not in reference_obs.columns
     reference_obs = reference_obs.join(df.set_index("reference_idx"), how="inner")
 
-    return query_obs.join(reference_obs.set_index("query_idx"), rsuffix=suffix, how="inner")
+    return query_obs.merge(
+        reference_obs.set_index("query_idx"),
+        left_index=True,
+        right_index=True,
+        suffixes=("", suffix),
+        how="inner",
+    )
 
 
 @DataHandler.inject_param_docs()
