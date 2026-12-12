@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning][].
 
 ## Unreleased
 
+### Fixes
+
+- Report the requested `n_jobs` and the configured `NUMBA_NUM_THREADS` limit when Numba-based distance calculations request too many threads.
+
 ### Features
 
 - Add Morisita–Horn distance to `repertoire_overlap` for comparing repertoires by relative clonotype abundance.
