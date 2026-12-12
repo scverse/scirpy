@@ -1,6 +1,7 @@
 from functools import partial
 from unittest.mock import patch
 
+import numba as nb
 import numpy as np
 import numpy.testing as npt
 import pytest
@@ -408,6 +409,14 @@ def test_fast_alignment_dist_with_two_seq_arrays():
     assert res.shape == (4, 3)
 
     npt.assert_almost_equal(res.toarray(), np.array([[0, 1, 5], [0, 5, 10], [0, 0, 0], [1, 0, 0]]))
+
+
+@pytest.mark.parametrize("metric", ["hamming", "normalized_hamming", "tcrdist", "needleman_wunsch"])
+def test_sequence_dist_reports_numba_thread_limit(metric):
+    upper_limit = nb.config.NUMBA_NUM_THREADS
+    n_jobs = upper_limit + 1
+    with pytest.raises(ValueError, match=rf"n_jobs={n_jobs} exceeds NUMBA_NUM_THREADS={upper_limit}"):
+        ir.ir_dist.sequence_dist(["AAAAAA", "AAARAA"], metric=metric, n_jobs=n_jobs)
 
 
 @pytest.mark.extra

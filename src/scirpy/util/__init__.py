@@ -564,13 +564,23 @@ def _parallelize_with_joblib(delayed_objects, *, total=None, **kwargs):
 
 
 def _get_usable_cpus(n_jobs: int = 0, use_numba: bool = False):
-    """Get the number of CPUs available to the process
-    If `n_jobs` is specified and > 0 that value will be returned unaltered.
-    Otherwise will try to determine the number of CPUs available to the process which
-    is not necessarily the number of CPUs available on the system.
-    On MacOS, `os.sched_getaffinity` is not implemented, therefore we just return the cpu count there.
+    """Get the number of CPUs available to the process.
+
+    A positive `n_jobs` is returned as requested, unless it exceeds the limit for Numba.
+    Otherwise, use the process CPU affinity (or the CPU count on platforms without
+    `os.sched_getaffinity`), capped by `NUMBA_NUM_THREADS` when using Numba.
     """
+    numba_limit = None
+    if use_numba:
+        from numba import config
+
+        numba_limit = config.NUMBA_NUM_THREADS
+
     if n_jobs > 0:
+        if numba_limit is not None and isinstance(n_jobs, (int, np.integer)) and n_jobs > numba_limit:
+            raise ValueError(
+                f"n_jobs={n_jobs} exceeds NUMBA_NUM_THREADS={numba_limit}. Set n_jobs to at most {numba_limit}."
+            )
         return n_jobs
 
     try:
@@ -578,11 +588,8 @@ def _get_usable_cpus(n_jobs: int = 0, use_numba: bool = False):
     except AttributeError:
         usable_cpus = os.cpu_count()
 
-    if use_numba:
-        # When using numba, the `NUMBA_NUM_THREADS` variable should additionally be respected as upper limit
-        from numba import config
-
-        usable_cpus = min(usable_cpus, config.NUMBA_NUM_THREADS)
+    if numba_limit is not None:
+        usable_cpus = min(usable_cpus, numba_limit)
 
     return usable_cpus
 
