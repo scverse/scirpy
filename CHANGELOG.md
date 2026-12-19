@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning][].
 
 - Add Morisita–Horn distance to `repertoire_overlap` for comparing repertoires by relative clonotype abundance.
 
+### Fixes
+
+- Fix `RuntimeError` when `layout_fr_size_aware` receives `node_positions` containing unconnected nodes, avoid mutating the caller's mapping, match `dimensionality` when initializing missing nodes, and align positions, sizes, masks, and adjacency on a shared node ordering.
+
 ### Documentation
 
 - Move the docs to the shared scverse theme from `scverse-doc` and its sidebar layout: Getting started, Guides, Reference and Project, with new installation, quickstart and citation pages. The bibliography moves to `references.html`.

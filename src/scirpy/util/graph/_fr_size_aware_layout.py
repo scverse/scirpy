@@ -112,6 +112,7 @@ def layout_fr_size_aware(
     if node_positions is None:  # assign random starting positions to all nodes
         node_positions_as_array = np.random.rand(total_nodes, dimensionality) * scale + origin
     else:
+        node_positions = dict(node_positions)
         # 1) check input dimensionality
         dimensionality_node_positions = np.array(list(node_positions.values())).shape[1]
         assert dimensionality_node_positions == dimensionality, (
@@ -141,19 +142,20 @@ def layout_fr_size_aware(
                     warnings.warn(
                         f"Position of node {node} not provided. Initializing to random position within frame."
                     )
-                    node_positions[node] = np.random.rand(2) * scale + origin
+                    node_positions[node] = np.random.rand(dimensionality) * scale + origin
 
             # unconnected_nodes = []
-            for node in node_positions:
+            for node in list(node_positions):
                 if node not in unique_nodes:
                     # unconnected_nodes.append(node)
                     warnings.warn(f"Node {node} appears to be unconnected. No position is computed for this node.")
                     del node_positions[node]
 
-        node_positions_as_array = np.array(list(node_positions.values()))
+        node_positions_as_array = np.array([node_positions[node] for node in unique_nodes], dtype=float)
 
     try:
-        node_size = np.array(graph.vs["size"]) ** size_power * base_node_size
+        sizes = graph.vs["size"]
+        node_size = np.array([sizes[node] for node in unique_nodes]) ** size_power * base_node_size
     except KeyError:
         node_size = np.zeros(total_nodes)
 
@@ -165,7 +167,7 @@ def layout_fr_size_aware(
             dtype=bool,
         )
 
-    adjacency = _edge_list_to_adjacency_matrix(edge_list)
+    adjacency = _edge_list_to_adjacency_matrix(edge_list, unique_nodes=unique_nodes)
 
     # Forces in FR are symmetric.
     # Hence we need to ensure that the adjacency matrix is also symmetric.
@@ -303,7 +305,7 @@ def _get_unique_nodes(edge_list):
     return list(set(_flatten(edge_list)))
 
 
-def _edge_list_to_adjacency_matrix(edge_list, edge_weights=None):
+def _edge_list_to_adjacency_matrix(edge_list, edge_weights=None, unique_nodes=None):
     sources = [s for (s, _) in edge_list]
     targets = [t for (_, t) in edge_list]
     if edge_weights:
@@ -312,10 +314,8 @@ def _edge_list_to_adjacency_matrix(edge_list, edge_weights=None):
         weights = np.ones(len(edge_list))
 
     # map nodes to consecutive integers
-    nodes = sources + targets
-    unique = set(nodes)
-    indices = range(len(unique))
-    node_to_idx = dict(zip(unique, indices, strict=False))
+    unique = list(unique_nodes) if unique_nodes is not None else list(set(sources + targets))
+    node_to_idx = {node: idx for idx, node in enumerate(unique)}
 
     source_indices = [node_to_idx[source] for source in sources]
     target_indices = [node_to_idx[target] for target in targets]

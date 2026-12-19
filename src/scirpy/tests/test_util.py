@@ -1,5 +1,6 @@
 import warnings
 from itertools import combinations
+from types import MappingProxyType
 from typing import cast
 
 import igraph as ig
@@ -28,6 +29,7 @@ from scirpy.util.graph import (
     _get_sparse_from_igraph,
     igraph_from_sparse_matrix,
     layout_components,
+    layout_fr_size_aware,
 )
 
 from . import TESTDATA
@@ -303,6 +305,86 @@ def test_layout_components(arrange_boxes, component_layout):
         layout_components(g, arrange_boxes=arrange_boxes, component_layout=component_layout)
     except ImportError:
         warnings.warn(f"The '{component_layout}' layout-test was skipped because rectangle packer is not installed. ")
+
+
+def test_layout_fr_size_aware_node_positions_unconnected_and_missing():
+    g = ig.Graph()
+    g.add_vertices(3)
+    g.add_edges([(0, 1)])
+
+    original = {1: (0.8, 0.9), 2: (0.5, 0.5)}
+    with pytest.warns(UserWarning, match="unconnected"):
+        coords = layout_fr_size_aware(
+            g,
+            origin=(0.0, 0.0),
+            scale=(1.0, 1.0),
+            node_positions=original,
+            total_iterations=5,
+        )
+    assert coords.shape == (2, 2)
+    assert np.all(np.isfinite(coords))
+    assert original == {1: (0.8, 0.9), 2: (0.5, 0.5)}
+
+    readonly = MappingProxyType({0: (0.1, 0.2), 1: (0.8, 0.9), 2: (0.5, 0.5)})
+    with pytest.warns(UserWarning, match="unconnected"):
+        coords_ro = layout_fr_size_aware(
+            g,
+            origin=(0.0, 0.0),
+            scale=(1.0, 1.0),
+            node_positions=readonly,
+            total_iterations=5,
+        )
+    assert coords_ro.shape == (2, 2)
+    assert np.all(np.isfinite(coords_ro))
+
+    # Sparse vertex IDs with vertex sizes and out-of-order node_positions align with adjacency and fixed_nodes
+    g_sparse = ig.Graph()
+    g_sparse.add_vertices(10)
+    g_sparse.vs["size"] = [1.0] * 10
+    g_sparse.add_edges([(0, 1), (8, 9)])
+    sparse_pos = {0: (0.0, 0.0), 8: (0.9, 0.9), 1: (0.1, 0.1), 9: (1.0, 1.0)}
+    coords_fixed = layout_fr_size_aware(
+        g_sparse,
+        origin=(0.0, 0.0),
+        scale=(1.0, 1.0),
+        node_positions=sparse_pos,
+        fixed_nodes=[0, 1, 8, 9],
+        total_iterations=5,
+    )
+    assert coords_fixed.shape == (4, 2)
+    npt.assert_allclose(coords_fixed, [sparse_pos[n] for n in (0, 1, 8, 9)])
+
+    # Partially fixed nodes stay anchored while mobile nodes move under out-of-order node_positions
+    g_partial = ig.Graph()
+    g_partial.add_vertices(3)
+    g_partial.add_edges([(0, 1), (1, 2)])
+    partial_pos = {2: (1.0, 1.0), 0: (0.0, 0.0), 1: (0.2, 0.8)}
+    coords_partial = layout_fr_size_aware(
+        g_partial,
+        origin=(0.0, 0.0),
+        scale=(1.0, 1.0),
+        node_positions=partial_pos,
+        fixed_nodes=[0, 2],
+        total_iterations=5,
+    )
+    npt.assert_allclose(coords_partial[0], (0.0, 0.0))
+    npt.assert_allclose(coords_partial[2], (1.0, 1.0))
+    assert not np.allclose(coords_partial[1], (0.2, 0.8))
+
+    # 3D missing-node initialization uses `dimensionality` instead of hardcoded 2D
+    g3 = ig.Graph()
+    g3.add_vertices(3)
+    g3.add_edges([(0, 1), (1, 2)])
+    with pytest.warns(UserWarning, match="not provided"):
+        coords_3d = layout_fr_size_aware(
+            g3,
+            origin=(0.0, 0.0, 0.0),
+            scale=(1.0, 1.0, 1.0),
+            node_positions={0: (0.1, 0.2, 0.3), 1: (0.8, 0.9, 0.7)},
+            total_iterations=5,
+        )
+    assert coords_3d.shape == (3, 3)
+    assert np.all(np.isfinite(coords_3d))
 
 
 def test_translate_dna_to_protein(adata_tra):
