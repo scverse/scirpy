@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning][].
 ### Documentation
 
 - Move the docs to the shared scverse theme from `scverse-doc` and its sidebar layout: Getting started, Guides, Reference and Project, with new installation, quickstart and citation pages. The bibliography moves to `references.html`.
+- Link to community tutorials for mvTCR and Dandelion from the tutorials page.
 
 ### Chore
 
