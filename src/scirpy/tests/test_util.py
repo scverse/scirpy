@@ -141,6 +141,28 @@ def test_data_handler_initalize_from_object(adata_tra):
     assert dh.adata is dh2.adata
 
 
+@pytest.mark.parametrize("table_key", ["adata", "query"])
+def test_data_handler_spatialdata(adata_tra, table_key):
+    spatialdata = pytest.importorskip("spatialdata")
+    adata = DataHandler(adata_tra, "airr").adata
+    del adata.obsm["chain_indices"]
+    points = pd.DataFrame({"x": np.arange(adata.n_obs), "y": np.zeros(adata.n_obs)}, index=adata.obs_names)
+    data = spatialdata.SpatialData(
+        tables={table_key: adata}, points={"points": spatialdata.models.PointsModel.parse(points.sort_index())}
+    )
+    with pytest.raises(KeyError, match="missing"):
+        DataHandler(data, table_key="missing")
+    kwargs = {} if table_key == "adata" else {"table_key": table_key}
+    params = DataHandler(data, airr_key="airr", **kwargs)
+    assert params.adata is data.tables[table_key]
+    assert params.data is params.adata
+    assert DataHandler(params).adata is adata
+    ir.pp.index_chains(params, filter=["require_junction_aa"])
+    assert "chain_indices" in data.tables[table_key].obsm
+    assert "spatial" not in params.adata.obsm
+    assert list(data.points) == ["points"]
+
+
 def test_is_symmetric():
     M = np.array([[1, 2, 2], [2, 1, 3], [2, 3, 1]])
     S_csr = scipy.sparse.csr_matrix(M)

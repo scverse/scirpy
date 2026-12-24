@@ -18,7 +18,7 @@ As a scverse core package, scirpy adheres to the workflow principles
 
 * The :ref:`API <api>` is divided into *preprocessing* (`pp`), *tools* (`tl`), and *plotting* (`pl`).
 
-* All functions work on :class:`~anndata.AnnData` or :class:`~mudata.MuData` objects.
+* General AIRR analysis functions work on :class:`~anndata.AnnData` or :class:`~mudata.MuData`. See :ref:`spatialdata-input` for AIRR data stored in SpatialData.
 
 * The :class:`~anndata.AnnData` instance is modified inplace, unless a function is called with the keyword argument `inplace=False`.
 
@@ -78,6 +78,19 @@ This allows to losslessly store a complete AIRR rearrangement table in AnnData. 
 is to create AnnData objects with the corresponding `obsm` entries. At this point, chains are neither filtered, nor separated by locus.
 This allows any scverse ecosystem package working with AIRR data to adopt the datastructure and to reuse scirpy's IO functions
 if they use :ref:`scirpy's receptor model <receptor-model>` or not.
+
+
+.. _spatialdata-input:
+
+Working with SpatialData
+------------------------
+
+Install the optional dependency with ``pip install "scirpy[spatial]"``. Store AIRR data
+in ``.obsm["airr"]`` of an AnnData table named ``adata``. AIRR functions that access
+the input through :class:`~scirpy.util.DataHandler` can work on that table in place.
+For a different table name, select the table explicitly with
+``scirpy.util.DataHandler(sdata, table_key="receptors").adata``.
+Spatial elements and coordinates are outside the scope of this integration.
 
 
 .. _chain-indices:
