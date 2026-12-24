@@ -49,6 +49,7 @@ optional-dependencies.parasail = [
   "parasail!=1.2.1",
 ]
 optional-dependencies.rpack = [ "rectangle-packer" ]
+optional-dependencies.spatial = [ "spatialdata>=0.8" ]
 urls.Documentation = "https://scirpy.readthedocs.io/"
 urls.Home-page = "https://github.com/scverse/scirpy"
 urls.Source = "https://github.com/scverse/scirpy"
@@ -58,8 +59,8 @@ dev = [ "prek" ]
 test = [
   "anndata>=0.12",
   "coverage",
-  "pytest!=9.1",                      # https://github.com/pytest-dev/pytest/issues/14591
-  "scirpy[diversity,parasail,rpack]",
+  "pytest!=9.1",                              # https://github.com/pytest-dev/pytest/issues/14591
+  "scirpy[diversity,parasail,rpack,spatial]",
 ]
 doc = [
   # includes dependencies to run notebooks on CI

@@ -2,7 +2,7 @@ import json
 import os
 from collections.abc import Callable, Sequence
 from textwrap import dedent
-from typing import Any, Union, cast, overload
+from typing import TYPE_CHECKING, Any, Union, cast, overload
 
 import awkward as ak
 import numpy as np
@@ -14,6 +14,9 @@ from mudata import MuData
 from scanpy import logging
 from scipy.sparse import issparse
 from tqdm.auto import tqdm
+
+if TYPE_CHECKING:
+    from spatialdata import SpatialData
 
 # reexport tqdm (here was previously a workaround for https://github.com/tqdm/tqdm/issues/1082)
 __all__ = ["tqdm"]
@@ -34,12 +37,12 @@ def _doc_params(**kwds):
 
 class DataHandler:
     """\
-    Transparent access to airr modality in both AnnData and MuData objects.
+    Transparent access to airr modality in AnnData, MuData, and SpatialData objects.
 
     Performs a plausibility check of the input data for public scirpy functions.
 
     Provides convenient accessors to the airr data that is stored somewhere in
-    the input AnnData/MuData.
+    the input AnnData, MuData modality, or SpatialData table.
 
     DataHandler may be called with another DataHandler instance as `data` attribute. In that
     case all attributes are taken from the existing DataHandler instance and all keyword attributes
@@ -51,11 +54,13 @@ class DataHandler:
     {airr_mod}
     {airr_key}
     {chain_idx_key}
+    table_key
+        Name of the AnnData table in SpatialData.
 
     """
 
     #: Supported Data types
-    TYPE = Union[AnnData, MuData, "DataHandler"]
+    TYPE = Union[AnnData, MuData, "SpatialData", "DataHandler"]
 
     @overload
     @staticmethod
@@ -79,6 +84,8 @@ class DataHandler:
         airr_mod: str | None = None,
         airr_key: str | None = None,
         chain_idx_key: str | None = None,
+        *,
+        table_key: str = "adata",
     ):
         if isinstance(data, DataHandler):
             self._data = data._data
@@ -86,6 +93,18 @@ class DataHandler:
             self._airr_key = data._airr_key
             self._chain_idx_key = data._chain_idx_key
         else:
+            if not isinstance(data, AnnData | MuData):
+                try:
+                    from spatialdata import SpatialData
+                except ModuleNotFoundError as e:
+                    if e.name != "spatialdata":
+                        raise
+                    raise TypeError("Expected AnnData, MuData, or SpatialData.") from None
+                if not isinstance(data, SpatialData):
+                    raise TypeError("Expected AnnData, MuData, or SpatialData.")
+                if table_key not in data.tables:
+                    raise KeyError(f"No AnnData table in SpatialData under key {table_key!r}.")
+                data = data.tables[table_key]
             self._data = data
             self._airr_mod = airr_mod
             self._airr_key = airr_key
@@ -229,9 +248,7 @@ class DataHandler:
 
     @property
     def data(self) -> MuData | AnnData:
-        """Get the outermost container. If MuData is defined, return the MuData object.
-        Otherwise the AnnData object.
-        """
+        """Return the MuData object or the AnnData used for AIRR operations."""
         return self._data
 
     @property
@@ -267,7 +284,8 @@ class DataHandler:
         doc["adata"] = dedent(
             """\
             adata
-                AnnData or MuData object that contains :term:`AIRR` information.
+                AnnData, MuData, or SpatialData containing :term:`AIRR` information.
+                SpatialData uses the AnnData table named ``adata`` by default.
             """
         )
         doc["airr_mod"] = dedent(
