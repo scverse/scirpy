@@ -7,6 +7,7 @@ from typing import Any
 import awkward as ak
 import numba as nb
 import numpy as np
+from awkward.contents import UnionArray
 from scanpy import logging
 
 from scirpy.io._datastructures import AirrCell
@@ -102,7 +103,7 @@ def index_chains(
     if "locus" not in params.airr.fields:
         raise ValueError("The scirpy receptor model requires a `locus` field to be specified in the AIRR data.")
 
-    airr = params.airr
+    airr = _unify_union_airr(params.airr)
     logging.info("Filtering chains...")
     # Get the numeric indices pre-filtering - these are the indices we need in the final output as
     # .obsm["airr"] is and remains unfiltered.
@@ -148,6 +149,18 @@ def index_chains(
         "airr_key": airr_key,
         "sort_chains_by": str(sort_chains_by),
     }
+
+
+def _unify_union_airr(airr: ak.Array) -> ak.Array:
+    """Merge top-level union AIRR layouts from ``anndata.concat`` into one schema.
+
+    With ``join='outer'``, concatenated objects that use different AIRR field sets
+    produce an awkward union array that cannot be sliced with jagged boolean masks.
+    """
+    if isinstance(airr.layout, UnionArray):
+        logging.info("Unifying union AIRR awkward array from concatenation...")
+        return ak.Array(ak.to_list(airr))
+    return airr
 
 
 @nb.njit

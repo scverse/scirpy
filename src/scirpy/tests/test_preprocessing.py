@@ -1,3 +1,4 @@
+import anndata
 import awkward as ak
 import pandas as pd
 import pandas.testing as pdt
@@ -168,6 +169,32 @@ def test_index_chains_custom_parameters(filter, sort_chains_by, expected_index):
         sort_chains_by=sort_chains_by,
     )
     assert expected_index == ak.to_list(adata.obsm["chain_indices"])[0]
+
+
+def test_index_chains_union_airr_from_concat():
+    """Regression for GH648: outer concat can yield a union AIRR awkward array."""
+    base_fields = {
+        "locus": "TRA",
+        "junction_aa": "CAVK",
+        "productive": True,
+        "umi_count": 3,
+        "sequence": "ACGT",
+        "sequence_id": "s1",
+        "consensus_count": 1,
+    }
+    adata1 = AnnData(X=None, obs=pd.DataFrame(index=["c1"]))
+    adata1.obsm["airr"] = ak.Array([[base_fields]])
+    adata2 = AnnData(X=None, obs=pd.DataFrame(index=["c2"]))
+    adata2.obsm["airr"] = ak.Array([[{**base_fields, "d_score": 1.0, "np1": "A"}]])
+    merged = anndata.concat([adata1, adata2], join="outer")
+    from awkward.contents import UnionArray
+
+    assert isinstance(merged.obsm["airr"].layout, UnionArray)
+    index_chains(merged)
+    assert ak.to_list(merged.obsm["chain_indices"]) == [
+        {"VJ": [0, None], "VDJ": [None, None], "multichain": False},
+        {"VJ": [0, None], "VDJ": [None, None], "multichain": False},
+    ]
 
 
 def test_merge_airr_identity():
