@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning][].
 
 ## Unreleased
 
+### Fixes
+
+- Allow `pp.index_chains` on concatenated objects whose `obsm["airr"]` is an awkward union array from `anndata.concat(..., join="outer")` ([#648](https://github.com/scverse/scirpy/issues/648)).
+
 ### Features
 
 - Add Morisita–Horn distance to `repertoire_overlap` for comparing repertoires by relative clonotype abundance.
